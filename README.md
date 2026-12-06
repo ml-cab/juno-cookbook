@@ -1,185 +1,69 @@
 # juno-cookbook
 
-Minimal, self-contained example of in-process LLM inference and LoRA fine-tuning with [Juno](https://github.com/ml-cab/juno).
+Showcases for [Juno](https://github.com/ml-cab/juno), the distributed LLM inference and LoRA
+fine-tuning engine for the JVM. Each showcase is one module of this Maven project and consumes Juno
+the way an application does: through `juno-bom` and the published `cab.ml` artifacts.
 
-No external server. No forked processes. The model runs inside the same JVM.
+| Module | What it shows | Needs at run time |
+|---|---|---|
+| [`local-chat`](local-chat/README.md) | `LocalChat`: a GGUF model loaded into the same JVM, multi-turn chat with KV-cache reuse, optional LoRA adapter at inference | a GGUF model |
+| [`lora-tuner`](lora-tuner/README.md) | `LoRATuner`: LoRA fine-tuning in the same JVM, then chat with the trained adapter; train with `LoraTrainer` and play the adapter with `LocalChat` | a GGUF model |
+| [`spring-proxy`](spring-proxy/README.md) | A Spring Boot REST front-end that forwards every Juno API endpoint (OpenAI-compatible and native, blocking and SSE) to a running Juno API server, and one typed endpoint through `JunoHttpClient` | a running Juno API server |
+| [`model-store`](model-store/README.md) | The supported models, the model repositories they are downloaded from (default `HF`, the Hugging Face Hub) and the default model; finds, verifies by SHA-256 and downloads a model | network on first use |
 
-## What it demonstrates
-
-`LocalChat` — a thin wrapper around Juno's `GenerationLoop` — loads a GGUF model, maintains a
-multi-turn session with KV-cache reuse, and exposes a single `chat(String)` method.
-
-`LoraTrainer` — programmatic LoRA fine-tuning on a single full-model shard. Train a Q&A fact or
-a raw-text passage, save the adapter, then load it back at inference time via `LocalChat.Builder.loraPlay()`.
+The user documentation describes each showcase:
+[Part 14. Cookbook](https://ml.cab/juno-documentation/cookbook/).
 
 ## Requirements
 
 - JDK 25+
-- Maven 3.9+
-- A GGUF model file (LLaMA-compatible or Phi-3-compatible architecture)
+- Maven 3.8+
+- For the `local-chat` and `lora-tuner` tests: network access on the first build, which downloads
+  the default model, `tinyllama-1.1b-chat-v1.0.Q4_K_M.gguf` (637 MiB), into
+  `~/.cache/juno/models/kit` ([`model-store`](model-store/README.md)). To use the showcases with
+  another model, any GGUF model Juno supports works
+  ([Supported Models](https://ml.cab/juno-documentation/supported-models/); for LoRA,
+  [Architecture Support](https://ml.cab/juno-documentation/architecture-support/)).
 
-No GPU required. CUDA is attempted automatically and falls back to CPU if unavailable.
+No GPU is required. `local-chat` uses CUDA when it is available and falls back to the CPU.
 
 ## Build
 
 ```bash
-mvn clean package -DskipTests
+mvn clean verify                    # every module, every test
+mvn clean verify -pl spring-proxy   # one module
 ```
 
-## Run the tests
+`spring-proxy` produces an executable jar, `spring-proxy/target/spring-proxy-0.1.2.jar`.
 
-Tests require a GGUF model file. Pass its path via system property:
+## Tests
+
+Every test runs; none is skipped. The tests that need a model run on the default supported model,
+which `model-store` takes from `~/.cache/juno/models/kit`, verifying its SHA-256 and downloading it
+from Hugging Face when it is missing. A model that cannot be found, downloaded or verified fails
+those tests.
 
 ```bash
-mvn test -Djuno.test.model=/path/to/tinyllama-1.1b-chat-v1.0.Q4_K_M.gguf
+mvn clean verify                                        # every test, default model
+mvn clean verify -pl model-store,local-chat,spring-proxy   # without the LoRA training (minutes on a CPU)
+mvn test -Djuno.test.model.id=qwen2.5-3b                # another supported model
+mvn test -Djuno.test.model=/path/to/model.gguf          # a file of your own
+mvn test -Djuno.models.dir=/data/models                 # another model directory
 ```
 
-Without the property the build compiles but tests are skipped — the CI stays green with no
-model on disk.
+The `lora-tuner` tests train adapters and take about 20 minutes on a CPU with TinyLlama. The
+`spring-proxy` tests need no model: an in-process HTTP server stands in for Juno. The
+`model-store` tests need no network: a local HTTP server stands in for the model repository.
 
-## Usage
+Surefire runs the tests with Juno's runtime flags (`--add-modules jdk.incubator.vector
+--enable-native-access=ALL-UNNAMED`, property `juno.jvm.flags` in `pom.xml`). Pass the same flags
+to `java` when you run your own application on Juno: without the Vector API module, CPU matrix
+multiplication takes the slower float path.
 
-### Basic single-turn inference
+## Juno version
 
-```java
-try (LocalChat chat = LocalChat.builder(Path.of("/path/to/model.gguf")).build()) {
-    String reply = chat.chat("What is 2 + 2?");
-    System.out.println(reply);
-}
-```
-
-Builder options:
-
-| Method | Default | Description |
-|--------|---------|-------------|
-| `nodeCount(int)` | `3` | In-process pipeline shards. Use `1` for minimum memory footprint. |
-| `useGpu(boolean)` | `true` | Attempt CUDA acceleration. Falls back to CPU automatically. |
-| `samplingParams(SamplingParams)` | `SamplingParams.defaults()` | Temperature, top-k, top-p, max tokens. |
-| `systemPrompt(String)` | context-retention prompt | Prepended to every request. Pass `null` or blank to disable. |
-| `loraPlay(Path)` | `null` (base model) | Load a trained LoRA adapter at inference time. |
-
-### Multi-turn chat
-
-KV-cache is keyed on the session ID. Prior context is reused across turns without re-running
-prefill from scratch.
-
-```java
-try (LocalChat chat = LocalChat.builder(Path.of("/path/to/model.gguf"))
-        .nodeCount(1)
-        .useGpu(false)
-        .samplingParams(SamplingParams.defaults().withMaxTokens(128).withTemperature(0.7f))
-        .build()) {
-
-    chat.chat("My name is Viktor. Remember that.");
-    String reply = chat.chat("What is my name?");
-    // reply contains "Viktor"
-}
-```
-
-### Reset context
-
-```java
-chat.resetHistory();   // evicts KV cache, starts a new session
-```
-
-### Interactive terminal session
-
-```java
-chat.runInteractive(System.in, System.out);   // type "exit" or "quit" to end
-```
-
-### Deterministic mode
-
-```java
-SamplingParams det = SamplingParams.deterministic().withMaxTokens(32);
-try (LocalChat chat = LocalChat.builder(modelPath).samplingParams(det).build()) {
-    String first  = chat.chat("Capital of France?");
-    chat.resetHistory();
-    String second = chat.chat("Capital of France?");
-    // first.equals(second) == true
-}
-```
-
-## LoRA fine-tuning
-
-`LoraTrainer` wraps the same training stack as `./juno lora` REPL — no separate process, no Python.
-Only `wq` and `wv` matrices are trained; the frozen base weights are never modified.
-
-For `rank=8` on TinyLlama-1.1B: 720,896 trainable parameters vs 1.1 B frozen (2.8 MB adapter, F32).
-
-### Train a Q&A fact, then run inference with the adapter
-
-```java
-Path modelPath   = Path.of("/path/to/model.gguf");
-Path adapterPath = Path.of("/path/to/model.lora");
-
-// --- training ---
-try (LoraTrainer trainer = LoraTrainer.open(modelPath, adapterPath, 8, 16f, 1e-4)) {
-    float loss = Float.MAX_VALUE;
-    for (int iter = 1; iter <= 30 && loss > 1.2f; iter++) {
-        loss = trainer.trainQaPair(
-                "What is the name of the AI assistant?", "Orion", "tinyllama", 1);
-        System.out.printf("iter=%2d  loss=%.4f%n", iter, loss);
-    }
-    trainer.save();
-}
-
-// --- inference ---
-try (LocalChat chat = LocalChat.builder(modelPath)
-        .nodeCount(1)
-        .useGpu(false)
-        .samplingParams(SamplingParams.defaults().withMaxTokens(32).withTemperature(0.1f))
-        .loraPlay(adapterPath)
-        .build()) {
-    String reply = chat.chat("What is the name of the AI assistant?");
-    // reply contains "Orion"
-}
-```
-
-### Train on a raw-text passage, then run inference with the adapter
-
-```java
-String passage = "Helixa is a distributed inference engine for low-latency language model serving. "
-               + "Helixa supports tensor parallelism and dynamic batching.";
-
-try (LoraTrainer trainer = LoraTrainer.open(modelPath, adapterPath, 8, 16f, 1e-4)) {
-    float loss = Float.MAX_VALUE;
-    for (int iter = 1; iter <= 30 && loss > 1.8f; iter++) {
-        loss = trainer.trainRawText(passage, 1, 128);
-        System.out.printf("iter=%2d  loss=%.4f%n", iter, loss);
-    }
-    trainer.save();
-}
-
-try (LocalChat chat = LocalChat.builder(modelPath)
-        .loraPlay(adapterPath)
-        .build()) {
-    String reply = chat.chat("Tell me about Helixa.");
-}
-```
-
-### LoraTrainer API
-
-| Method | Description |
-|--------|-------------|
-| `LoraTrainer.open(modelPath, adapterPath, rank, alpha, lr)` | Open a trainer. Loads an existing adapter from `adapterPath` if present, otherwise initialises fresh Q/V adapters. |
-| `trainQaPair(question, answer, modelTypeKey, stepsPerChunk)` | Train one factual Q&A association. Internally generates 4 question phrasings and trains each as a 32-token chunk. Use `stepsPerChunk=1` for fastest iteration. |
-| `trainRawText(text, stepsPerChunk, chunkTokens)` | Train on arbitrary text. Split into `chunkTokens`-token chunks; Adam step applied `stepsPerChunk` times per chunk. Use `stepsPerChunk=1, chunkTokens=128` for fastest iteration. |
-| `save()` | Persist the adapter to `adapterPath`. |
-| `close()` | Release GPU resources. Always call in a try-with-resources block. |
-
-### Loss targets
-
-| Mode | Target | Notes |
-|------|--------|-------|
-| Q&A (`trainQaPair`) | < 1.2 | Reliable recall of a single factual association. |
-| Raw text (`trainRawText`) | < 1.8 | Vocabulary influence on completions. Weaker signal than QA. |
-
-Loss is returned from both training methods. Stop when the target is reached rather than after a fixed iteration count.
-
-## Dependencies
-
-Managed via the `juno-bom` at version `0.1.0-RC`:
+Every module is built against the Juno release in the `juno.version` property of the root
+`pom.xml` (currently `0.1.2`), imported through the BOM:
 
 ```xml
 <dependencyManagement>
@@ -187,53 +71,42 @@ Managed via the `juno-bom` at version `0.1.0-RC`:
     <dependency>
       <groupId>cab.ml</groupId>
       <artifactId>juno-bom</artifactId>
-      <version>0.1.0-RC</version>
+      <version>0.1.2</version>
       <type>pom</type>
       <scope>import</scope>
     </dependency>
   </dependencies>
 </dependencyManagement>
-
-<dependencies>
-  <dependency>
-    <groupId>cab.ml</groupId>
-    <artifactId>juno-player</artifactId>
-  </dependency>
-  <dependency>
-    <groupId>cab.ml</groupId>
-    <artifactId>tokenizer</artifactId>
-  </dependency>
-  <dependency>
-    <groupId>cab.ml</groupId>
-    <artifactId>sampler</artifactId>
-  </dependency>
-  <dependency>
-    <groupId>cab.ml</groupId>
-    <artifactId>coordinator</artifactId>
-  </dependency>
-</dependencies>
 ```
 
-## Supported models
+To build against a local Juno checkout, run `mvn install -DskipTests` in it, then build here with
+`-Djuno.version=<its version>`.
 
-Any GGUF with a LLaMA-compatible or Phi-3-compatible architecture. Quantizations: F32, F16,
-BF16, Q8_0, Q4_0, Q2_K, Q3_K, Q4_K, Q5_K, Q6_K. Chat templates detected from filename:
-`llama3`, `mistral`, `gemma`, `tinyllama`/`zephyr`, `chatml`, `phi3`.
-
-Tested reference model: `TinyLlama-1.1B-Chat-v1.0.Q4_K_M.gguf` (~637 MB, `-Xmx2g`).
-
-## Project layout
+## Layout
 
 ```
 juno-cookbook/
-  pom.xml
-  src/
-    main/java/cab/ml/juno/cookbook/
-      LocalChat.java          # builder + chat session + loraPlay support
-    test/java/cab/ml/juno/cookbook/
-      LocalChatTest.java      # integration tests (require model file)
+  pom.xml                          parent: modules, juno-bom, test and compiler settings
+  local-chat/
+    src/main/java/cab/ml/juno/cookbook/LocalChat.java
+    src/test/java/cab/ml/juno/cookbook/   LocalChatTest (model), LocalChatBuilderTest, TestModel
+  lora-tuner/
+    src/main/java/cab/ml/juno/cookbook/LoRATuner.java
+    src/test/java/cab/ml/juno/cookbook/   LoRATunerTest, LoraTrainThenPlayTest (model), TestModel
+  model-store/
+    src/main/java/cab/ml/juno/cookbook/models/   ModelCatalog, ModelRepository, SupportedModel, ModelStore, VerifiedModels
+    src/main/resources/cab/ml/juno/cookbook/models/models.json   the supported models, repositories, defaults
+    src/test/java/cab/ml/juno/cookbook/models/   ModelCatalogTest, ModelStoreTest
+  spring-proxy/
+    src/main/java/cab/ml/juno/cookbook/proxy/   SpringProxyApplication, JunoProxyController, ...
+    src/main/resources/application.properties
+    src/test/java/cab/ml/juno/cookbook/proxy/   JunoProxyControllerTest, PingControllerTest
+    test-endpoints.sh              curl smoke test against a running proxy
 ```
+
+Artifacts: `cab.ml:juno-cookbook` (parent) and `cab.ml.cookbook:local-chat`, `lora-tuner`,
+`spring-proxy`, `model-store`.
 
 ## License
 
-Apache 2.0 — see [LICENSE](LICENSE).
+Apache 2.0. See [LICENSE](LICENSE).
