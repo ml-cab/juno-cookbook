@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<parent>
+		<groupId>cab.ml</groupId>
+		<artifactId>juno-cookbook</artifactId>
+		<version>0.1.2</version>
+	</parent>
+
+	<groupId>cab.ml.cookbook</groupId>
+	<artifactId>model-store</artifactId>
+	<name>Juno Cookbook: model-store</name>
+	<description>
+		The supported models the showcases run on, the model repositories they are checked out of, and
+		the default model; a store that finds a model in the shared model directory, verifies it by
+		SHA-256 against verified.json and downloads it from its repository when it is missing.
+	</description>
+
+	<dependencies>
+		<!-- HfGgufFetcher: pinned downloads from a Hugging Face Hub -->
+		<dependency>
+			<groupId>cab.ml</groupId>
+			<artifactId>juno-player</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>com.fasterxml.jackson.core</groupId>
+			<artifactId>jackson-databind</artifactId>
+			<version>${jackson.version}</version>
+		</dependency>
+
+		<dependency>
+			<groupId>org.junit.jupiter</groupId>
+			<artifactId>junit-jupiter</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.assertj</groupId>
+			<artifactId>assertj-core</artifactId>
+			<scope>test</scope>
+		</dependency>
+	</dependencies>
+</project>
