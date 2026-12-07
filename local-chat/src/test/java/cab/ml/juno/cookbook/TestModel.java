@@ -3,11 +3,11 @@ package cab.ml.juno.cookbook;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-import cab.ml.juno.cookbook.models.ModelStore;
+import cab.ml.juno.player.models.ModelStore;
 
 /**
- * The GGUF model the model-backed tests run on: by default the catalog's default model (TinyLlama 1.1B Chat
- * Q4_K_M) from the shared model directory, verified by SHA-256 and downloaded from its repository on first
+ * The GGUF model the model-backed tests run on: by default the default model of Juno's list (TinyLlama 1.1B Chat
+ * Q4_K_M) from Juno's model directory, verified by SHA-256 and downloaded from its repository on first
  * use. {@code -Djuno.test.model.id=<id>} picks another supported model; {@code -Djuno.test.model=<file>} a
  * file of your own. A missing or unverifiable model fails the test: it is never skipped.
  */

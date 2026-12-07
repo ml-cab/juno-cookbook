@@ -90,7 +90,7 @@ mvn test -pl lora-tuner -am    # every test, on the default model; about 20 minu
 ```
 
 `LoRATunerTest` checks the builder guards and defaults without a model, and on the default supported
-model (TinyLlama 1.1B Chat Q4_K_M, from [`model-store`](../model-store/README.md)): input validation,
+model (TinyLlama 1.1B Chat Q4_K_M, from Juno's [model store](https://ml.cab/juno-documentation/model-store/)): input validation,
 a finite training loss, early stopping (`earlyStop`, `lastSteps()`), a chat reply, a new session on
 reset, and the adapter file written by `save()`. Each test trains into a temporary adapter file.
 `LoraTrainThenPlayTest` trains a Q&A fact and a raw-text passage, saves each adapter and checks the

@@ -16,15 +16,13 @@
 		local-chat:   in-process multi-turn chat (LocalChat).
 		lora-tuner:   in-process LoRA fine-tuning, then inference with the adapter (LoRATuner).
 		spring-proxy: Spring Boot REST front-end that forwards to a running Juno API server.
-		model-store:  the supported models, their repositories and the default model; finds, verifies
-		              (SHA-256) and downloads them in the shared model directory.
-		Model-backed tests run on the default model (TinyLlama 1.1B Chat Q4_K_M), downloaded into
-		~/.cache/juno/models/kit on first use; -Djuno.test.model.id=ID picks another supported model,
+		Model-backed tests run on the default model of Juno's model store (TinyLlama 1.1B Chat Q4_K_M,
+		cab.ml.juno.player.models), downloaded into ~/.cache/juno/models on first use (-Djuno.models.dir or
+		JUNO_MODELS_DIR moves it); -Djuno.test.model.id=ID picks the other model of Juno's list,
 		-Djuno.test.model=/path/to/model.gguf a file of your own.
 	</description>
 
 	<modules>
-		<module>model-store</module>
 		<module>local-chat</module>
 		<module>lora-tuner</module>
 		<module>spring-proxy</module>
@@ -44,7 +42,7 @@
 		<jackson.version>2.17.2</jackson.version>
 
 		<!-- The model-backed tests: a GGUF file of your own, or else a supported model by id (empty = the
-		     catalog's default model), from the model directory (empty = ~/.cache/juno/models/kit). -->
+		     default model of Juno's list), from the model directory (empty = ~/.cache/juno/models). -->
 		<juno.test.model></juno.test.model>
 		<juno.test.model.id></juno.test.model.id>
 		<juno.models.dir></juno.models.dir>
@@ -56,11 +54,6 @@
 
 	<dependencyManagement>
 		<dependencies>
-			<dependency>
-				<groupId>cab.ml.cookbook</groupId>
-				<artifactId>model-store</artifactId>
-				<version>${project.version}</version>
-			</dependency>
 			<dependency>
 				<groupId>cab.ml.cookbook</groupId>
 				<artifactId>local-chat</artifactId>
