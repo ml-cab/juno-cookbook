@@ -77,7 +77,7 @@ mvn test -pl local-chat -am    # builder checks and the model-backed chat tests,
 ```
 
 `LocalChatBuilderTest` checks the builder guards without a model. `LocalChatTest` runs on the
-default supported model (TinyLlama 1.1B Chat Q4_K_M, from [`model-store`](../model-store/README.md))
+default supported model (TinyLlama 1.1B Chat Q4_K_M, from Juno's [model store](https://ml.cab/juno-documentation/model-store/))
 and checks a single-turn reply, recall of a fact across turns, that a reset forgets it, that
 deterministic sampling repeats itself, history bookkeeping, `runInteractive`, and blank-input
 rejection. The conversation tests decode greedily, so with the pinned model each reply is the same
