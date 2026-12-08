@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<parent>
+		<groupId>cab.ml</groupId>
+		<artifactId>juno-cookbook</artifactId>
+		<version>0.1.2</version>
+	</parent>
+
+	<groupId>cab.ml.cookbook</groupId>
+	<artifactId>lora-tuner</artifactId>
+	<name>Juno Cookbook: lora-tuner</name>
+	<description>
+		In-process LoRA fine-tuning: LoRATuner trains Q and V adapters on a frozen GGUF model with
+		LoraTrainer, saves the .lora checkpoint, and chats through the same handler so the trained
+		weights are visible at once.
+	</description>
+
+	<dependencies>
+		<!-- LoraTrainer, ChatHistory, ChatModelType -->
+		<dependency>
+			<groupId>cab.ml</groupId>
+			<artifactId>juno-player</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>cab.ml</groupId>
+			<artifactId>tokenizer</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>cab.ml</groupId>
+			<artifactId>sampler</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>cab.ml</groupId>
+			<artifactId>coordinator</artifactId>
+		</dependency>
+
+		<!-- The train-then-play tests load the saved adapter with LocalChat.Builder.loraPlay(). -->
+		<dependency>
+			<groupId>cab.ml.cookbook</groupId>
+			<artifactId>local-chat</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<!-- TestModel: the verified default model from the shared model directory -->
+		<dependency>
+			<groupId>org.junit.jupiter</groupId>
+			<artifactId>junit-jupiter</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.assertj</groupId>
+			<artifactId>assertj-core</artifactId>
+			<scope>test</scope>
+		</dependency>
+	</dependencies>
+</project>

@@ -6,29 +6,72 @@
 
 	<groupId>cab.ml</groupId>
 	<artifactId>juno-cookbook</artifactId>
-	<version>0.1.0</version>
+	<version>0.1.2</version>
+	<packaging>pom</packaging>
 	<name>Juno Cookbook</name>
-	<packaging>jar</packaging>
 
 	<description>
-		Juno local in-process inference example.
-		No external server needed — the model runs inside the same JVM.
-		Requires a GGUF model file; point the test at one via:
-		mvn test -Djuno.test.model=/path/to/model.gguf
+		Showcases for Juno, each one a module that consumes Juno the way an application does:
+		through juno-bom and the published cab.ml artifacts.
+		local-chat:   in-process multi-turn chat (LocalChat).
+		lora-tuner:   in-process LoRA fine-tuning, then inference with the adapter (LoRATuner).
+		spring-proxy: Spring Boot REST front-end that forwards to a running Juno API server.
+		Model-backed tests run on the default model of Juno's model store (TinyLlama 1.1B Chat Q4_K_M,
+		cab.ml.juno.player.models), downloaded into ~/.cache/juno/models on first use (-Djuno.models.dir or
+		JUNO_MODELS_DIR moves it); -Djuno.test.model.id=ID picks the other model of Juno's list,
+		-Djuno.test.model=/path/to/model.gguf a file of your own.
 	</description>
 
+	<modules>
+		<module>local-chat</module>
+		<module>lora-tuner</module>
+		<module>spring-proxy</module>
+	</modules>
+
 	<properties>
-		<java.version>25</java.version>
 		<maven.compiler.release>25</maven.compiler.release>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
-		<juno.version>0.1.0-RC</juno.version>
-		<junit.version>5.10.2</junit.version>
-		<assertj.version>3.26.0</assertj.version>
+		<!-- The Juno release every module is built against. -->
+		<juno.version>0.1.2</juno.version>
+		<!-- the JUnit and AssertJ versions Spring Boot ${spring-boot.version} manages, so one set serves every module -->
+		<junit.version>5.12.2</junit.version>
+		<assertj.version>3.27.4</assertj.version>
+		<spring-boot.version>3.5.5</spring-boot.version>
+		<!-- the Jackson version juno-player ${juno.version} is built with -->
+		<jackson.version>2.17.2</jackson.version>
+
+		<!-- The model-backed tests: a GGUF file of your own, or else a supported model by id (empty = the
+		     default model of Juno's list), from the model directory (empty = ~/.cache/juno/models). -->
+		<juno.test.model></juno.test.model>
+		<juno.test.model.id></juno.test.model.id>
+		<juno.models.dir></juno.models.dir>
+
+		<!-- Juno's runtime flags: the CPU integer kernels need the Vector API module and the GPU
+		     backends need native access. Without the first, CPU matmuls take the slower float path. -->
+		<juno.jvm.flags>--add-modules jdk.incubator.vector --enable-native-access=ALL-UNNAMED</juno.jvm.flags>
 	</properties>
 
 	<dependencyManagement>
 		<dependencies>
+			<dependency>
+				<groupId>cab.ml.cookbook</groupId>
+				<artifactId>local-chat</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>org.junit</groupId>
+				<artifactId>junit-bom</artifactId>
+				<version>${junit.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+			<dependency>
+				<groupId>org.assertj</groupId>
+				<artifactId>assertj-core</artifactId>
+				<version>${assertj.version}</version>
+			</dependency>
+			<!-- after JUnit and AssertJ: an imported BOM manages only what is not managed yet -->
 			<dependency>
 				<groupId>cab.ml</groupId>
 				<artifactId>juno-bom</artifactId>
@@ -39,68 +82,33 @@
 		</dependencies>
 	</dependencyManagement>
 
-	<dependencies>
-		<!--
-            juno-player: contains all in-process inference wiring —
-            ForwardPassHandlerLoader, LocalInferencePipeline, GenerationLoop,
-            ChatHistory, ChatModelType, JunoPlayer, etc.
-        -->
-		<dependency>
-			<groupId>cab.ml</groupId>
-			<artifactId>juno-player</artifactId>
-		</dependency>
-		<!--
-            tokenizer: ChatMessage record (role + content).
-        -->
-		<dependency>
-			<groupId>cab.ml</groupId>
-			<artifactId>tokenizer</artifactId>
-		</dependency>
-		<dependency>
-			<groupId>cab.ml</groupId>
-			<artifactId>sampler</artifactId>
-		</dependency>
-		<dependency>
-			<groupId>cab.ml</groupId>
-			<artifactId>coordinator</artifactId>
-		</dependency>
-		<dependency>
-			<groupId>org.junit.jupiter</groupId>
-			<artifactId>junit-jupiter</artifactId>
-			<scope>test</scope>
-		</dependency>
-
-		<dependency>
-			<groupId>org.assertj</groupId>
-			<artifactId>assertj-core</artifactId>
-			<scope>test</scope>
-		</dependency>
-	</dependencies>
-<!--
 	<build>
-		<plugins>
-			<plugin>
-				<groupId>org.apache.maven.plugins</groupId>
-				<artifactId>maven-compiler-plugin</artifactId>
-				<version>3.13.0</version>
-				<configuration>
-					<release>${maven.compiler.release}</release>
-					<compilerArgs>
-						<arg>enable-preview</arg>
-					</compilerArgs>
-				</configuration>
-			</plugin>
-			<plugin>
-				<groupId>org.apache.maven.plugins</groupId>
-				<artifactId>maven-surefire-plugin</artifactId>
-				<version>3.3.0</version>
-				<configuration>
-					<systemPropertyVariables>
-						<juno.test.model>${juno.test.model}</juno.test.model>
-					</systemPropertyVariables>
-					<argLine>enable-preview</argLine>
-				</configuration>
-			</plugin>
-		</plugins>
-	</build> -->
+		<pluginManagement>
+			<plugins>
+				<plugin>
+					<groupId>org.apache.maven.plugins</groupId>
+					<artifactId>maven-compiler-plugin</artifactId>
+					<version>3.13.0</version>
+					<configuration>
+						<release>${maven.compiler.release}</release>
+						<!-- keeps parameter names; Spring binds @PathVariable by name -->
+						<parameters>true</parameters>
+					</configuration>
+				</plugin>
+				<plugin>
+					<groupId>org.apache.maven.plugins</groupId>
+					<artifactId>maven-surefire-plugin</artifactId>
+					<version>3.3.0</version>
+					<configuration>
+						<argLine>${juno.jvm.flags}</argLine>
+						<systemPropertyVariables>
+							<juno.test.model>${juno.test.model}</juno.test.model>
+							<juno.test.model.id>${juno.test.model.id}</juno.test.model.id>
+							<juno.models.dir>${juno.models.dir}</juno.models.dir>
+						</systemPropertyVariables>
+					</configuration>
+				</plugin>
+			</plugins>
+		</pluginManagement>
+	</build>
 </project>
