@@ -50,7 +50,7 @@ Example overrides:
 ```bash
 JUNO_UPSTREAM_URL=http://gpu-host:8081 mvn spring-boot:run -pl spring-proxy
 # or
-java -jar spring-proxy/target/spring-proxy-0.1.2.jar --juno.upstream.url=http://gpu-host:8081
+java -jar spring-proxy/target/spring-proxy-0.1.3.jar --juno.upstream.url=http://gpu-host:8081
 ```
 
 ## Endpoints
@@ -82,7 +82,7 @@ mvn clean package -pl spring-proxy
 # 2. Start the proxy (from the juno-cookbook root)
 mvn spring-boot:run -pl spring-proxy
 # or
-java -jar spring-proxy/target/spring-proxy-0.1.2.jar
+java -jar spring-proxy/target/spring-proxy-0.1.3.jar
 ```
 
 ## Verify

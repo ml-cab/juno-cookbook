@@ -6,7 +6,7 @@
 
 	<groupId>cab.ml</groupId>
 	<artifactId>juno-cookbook</artifactId>
-	<version>0.1.2</version>
+	<version>0.1.3</version>
 	<packaging>pom</packaging>
 	<name>Juno Cookbook</name>
 
@@ -16,6 +16,10 @@
 		local-chat:   in-process multi-turn chat (LocalChat).
 		lora-tuner:   in-process LoRA fine-tuning, then inference with the adapter (LoRATuner).
 		spring-proxy: Spring Boot REST front-end that forwards to a running Juno API server.
+		adapter-router: routes each chat request to the Juno process serving the LoRA adapter whose
+		                profile is nearest, by an embedding model (AdapterRouterApplication).
+		private-rag:    answers questions over a folder of documents with retrieval, reranking and cited,
+		                structured answers; three models in one JVM (PrivateRag).
 		Model-backed tests run on the default model of Juno's model store (TinyLlama 1.1B Chat Q4_K_M,
 		cab.ml.juno.player.models), downloaded into ~/.cache/juno/models on first use (-Djuno.models.dir or
 		JUNO_MODELS_DIR moves it); -Djuno.test.model.id=ID picks the other model of Juno's list,
@@ -26,6 +30,8 @@
 		<module>local-chat</module>
 		<module>lora-tuner</module>
 		<module>spring-proxy</module>
+		<module>adapter-router</module>
+		<module>private-rag</module>
 	</modules>
 
 	<properties>
@@ -33,7 +39,7 @@
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
 		<!-- The Juno release every module is built against. -->
-		<juno.version>0.1.2</juno.version>
+		<juno.version>0.1.3</juno.version>
 		<!-- the JUnit and AssertJ versions Spring Boot ${spring-boot.version} manages, so one set serves every module -->
 		<junit.version>5.12.2</junit.version>
 		<assertj.version>3.27.4</assertj.version>

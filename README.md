@@ -9,6 +9,8 @@ the way an application does: through `juno-bom` and the published `cab.ml` artif
 | [`local-chat`](local-chat/README.md) | `LocalChat`: a GGUF model loaded into the same JVM, multi-turn chat with KV-cache reuse, optional LoRA adapter at inference | a GGUF model |
 | [`lora-tuner`](lora-tuner/README.md) | `LoRATuner`: LoRA fine-tuning in the same JVM, then chat with the trained adapter; train with `LoraTrainer` and play the adapter with `LocalChat` | a GGUF model |
 | [`spring-proxy`](spring-proxy/README.md) | A Spring Boot REST front-end that forwards every Juno API endpoint (OpenAI-compatible and native, blocking and SSE) to a running Juno API server, and one typed endpoint through `JunoHttpClient` | a running Juno API server |
+| [`private-rag`](private-rag/README.md) | `PrivateRag`: questions over a folder of documents in one JVM; an embedding model retrieves, a reranker reorders (fused with the retrieval order), a chat model answers as JSON citing the passages | an embedding model, a reranker, a GGUF chat model (all from Juno's model store) |
+| [`adapter-router`](adapter-router/README.md) | A Spring Boot front-end for several LoRA adapters: each chat request goes to the Juno server of the adapter whose profile is nearest by an embedding model, or to the base model below a floor; an optional semantic answer cache | Juno API servers (one per adapter), adapter profiles, an embedding model |
 
 The user documentation describes each showcase:
 [Part 14. Cookbook](https://ml.cab/juno-documentation/cookbook/).
@@ -34,7 +36,7 @@ mvn clean verify                    # every module, every test
 mvn clean verify -pl spring-proxy   # one module
 ```
 
-`spring-proxy` produces an executable jar, `spring-proxy/target/spring-proxy-0.1.2.jar`.
+`spring-proxy` produces an executable jar, `spring-proxy/target/spring-proxy-0.1.3.jar`.
 
 ## Tests
 
@@ -63,7 +65,7 @@ multiplication takes the slower float path.
 ## Juno version
 
 Every module is built against the Juno release in the `juno.version` property of the root
-`pom.xml` (currently `0.1.2`), imported through the BOM:
+`pom.xml` (currently `0.1.3`), imported through the BOM:
 
 ```xml
 <dependencyManagement>
@@ -71,7 +73,7 @@ Every module is built against the Juno release in the `juno.version` property of
     <dependency>
       <groupId>cab.ml</groupId>
       <artifactId>juno-bom</artifactId>
-      <version>0.1.2</version>
+      <version>0.1.3</version>
       <type>pom</type>
       <scope>import</scope>
     </dependency>
