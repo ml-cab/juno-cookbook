@@ -1,0 +1,16 @@
+# One morning's batch, one ticket per line. Counting tickets from 1: tickets 1, 3 and 9 are one request written
+# three times, 4 and 12 one request twice, 6 and 14 one request twice.
+My card was charged twice for the same order this morning.
+The tracking for my parcel has not moved since Monday.
+Hi, my card was charged twice for the same order this morning.
+I forgot my password and the reset email never arrives.
+The app crashes every time I open the settings page.
+Export to PDF produces a blank file.
+Please send me an invoice with our VAT number.
+The box arrived damaged and the glass is broken.
+My card was charged twice for the same order this morning!
+How do I add a colleague to our workspace?
+The dashboard shows an error 500 when I filter by date.
+I forgot my password and the reset e-mail never arrives.
+Can you ship to Iceland?
+Export to PDF produces a blank file, please help.

@@ -1,0 +1,81 @@
+# queue	set	ticket text (set: train = the router learns from it, held = held out for scoring)
+payment	train	My card was charged twice for the same order this morning.
+payment	train	The invoice for November shows a price higher than the plan I signed up for.
+payment	train	Please refund the subscription fee, I cancelled before the renewal date.
+payment	train	Checkout keeps declining my Visa card even though the bank says it is fine.
+payment	train	I was billed for the annual plan but I chose monthly payments.
+payment	train	Can I pay by bank transfer instead of credit card?
+payment	train	The VAT on my receipt is wrong, our company is registered in Germany.
+payment	train	My refund was approved two weeks ago and the money is still not back on my card.
+payment	train	How do I update the credit card used for automatic renewals?
+payment	train	A discount code was accepted at checkout but the full price was charged.
+payment	held	I see two identical charges from you on my bank statement.
+payment	held	Why did my monthly fee go up without any notice?
+payment	held	I need a corrected invoice with our company address for accounting.
+payment	held	The payment page says my card was declined but the money left my account.
+payment	held	When will I get my money back for the returned plan?
+payment	held	Please switch my billing from yearly to monthly.
+payment	held	My PayPal payment failed and now the order is on hold.
+payment	held	I was charged after I cancelled my trial.
+payment	held	The coupon did not reduce the amount I paid.
+payment	held	Can you send a receipt for last month's charge?
+delivery	train	My parcel has not arrived and the tracking has not moved for five days.
+delivery	train	The courier left the package at the wrong address.
+delivery	train	The box arrived damaged and two of the cups inside are broken.
+delivery	train	Can I change the delivery address of an order that has already shipped?
+delivery	train	The tracking number you sent me does not work on the carrier's website.
+delivery	train	I received someone else's order instead of mine.
+delivery	train	Delivery was promised for Friday and it is now Tuesday.
+delivery	train	Do you ship to Norway, and how long does it take?
+delivery	train	Only one of the three items I ordered was in the parcel.
+delivery	train	The driver says nobody was home but I was there all day.
+delivery	held	Where is my package? It was supposed to come yesterday.
+delivery	held	The parcel was delivered to my neighbour without asking me.
+delivery	held	Half of my order is missing from the box.
+delivery	held	The tracking page has said in transit for a week.
+delivery	held	My order arrived crushed and the lamp is broken.
+delivery	held	Can the courier come in the afternoon instead of the morning?
+delivery	held	I got the wrong size, the parcel had a large instead of a small.
+delivery	held	How much does express shipping to Canada cost?
+delivery	held	The carrier returned my parcel to you, please send it again.
+delivery	held	I need the delivery to go to my office address instead of home.
+account	train	I forgot my password and the reset email never arrives.
+account	train	How do I change the email address on my account?
+account	train	My account is locked after too many sign-in attempts.
+account	train	Please delete my account and all my personal data.
+account	train	I want to add a second user to our team workspace.
+account	train	The two-factor code from the app is always rejected.
+account	train	I signed up twice by mistake, can you merge my two accounts?
+account	train	How do I change my username?
+account	train	I no longer have access to the phone number used for verification.
+account	train	Can I transfer ownership of the workspace to my colleague?
+account	held	I cannot log in, it says my password is wrong but I just reset it.
+account	held	Please close my profile and remove my data.
+account	held	How can I invite a teammate to my account?
+account	held	My login is blocked after I typed the wrong password a few times.
+account	held	I changed phones and lost my authenticator codes.
+account	held	I need to update the email I use to sign in.
+account	held	The password reset link says it has expired.
+account	held	Can I have two separate profiles under one email?
+account	held	My colleague left the company, how do I remove her from our account?
+account	held	I want to rename my account.
+bug	train	The app crashes every time I open the settings page.
+bug	train	Export to PDF produces a blank file.
+bug	train	Since the last update the search returns no results at all.
+bug	train	The dashboard shows an error 500 when I filter by date.
+bug	train	Images do not load in the mobile app on Android 14.
+bug	train	Saving a draft loses the formatting of the text.
+bug	train	The page freezes when I upload a file larger than 10 MB.
+bug	train	Dark mode makes the buttons invisible in the editor.
+bug	train	Notifications arrive three times for every new message.
+bug	train	The calendar shows all events one hour late after the time change.
+bug	held	The application closes by itself when I tap the profile tab.
+bug	held	Exported spreadsheets are empty.
+bug	held	I get an internal server error when sorting the report.
+bug	held	The upload button does nothing on Safari.
+bug	held	Since version 4.2 the sync stops after a few minutes.
+bug	held	Text I paste into the editor loses its bold and italics.
+bug	held	The chart on the home screen does not render, it stays grey.
+bug	held	Every message notification is shown twice.
+bug	held	Scrolling the list makes the app stutter and then crash.
+bug	held	The search box returns results for the wrong word.
