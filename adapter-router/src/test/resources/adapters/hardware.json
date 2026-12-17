@@ -1,0 +1,17 @@
+[
+  {"Q": "Which graphics card fits a small form factor case?", "A": "Check the case's maximum card length and pick a short dual-slot model."},
+  {"Q": "How much RAM do I need for video editing?", "A": "32 GB is comfortable for 4K timelines; 16 GB works for 1080p."},
+  {"Q": "Why is my laptop fan so loud?", "A": "Dust in the vents or a background process keeping the CPU busy."},
+  {"Q": "Should I buy an SSD or a hard drive?", "A": "An SSD for the system and programs; a hard drive only for bulk storage."},
+  {"Q": "How do I reset my router to factory settings?", "A": "Hold the reset button for ten seconds while it is powered on."},
+  {"Q": "What power supply wattage does my PC need?", "A": "Add up the CPU and GPU power and leave about 30 percent headroom."},
+  {"Q": "How do I set my monitor to its full refresh rate?", "A": "Pick the highest rate in the display settings and use a DisplayPort cable."},
+  {"Q": "Is it safe to update my motherboard BIOS?", "A": "Yes, if the power stays on; use the vendor's file for your exact board."},
+  {"Q": "How do I check my CPU temperature?", "A": "Read it in the BIOS or with a hardware monitoring tool."},
+  {"Q": "Why does my USB drive not show up?", "A": "Try another port, then check whether the disk manager sees it."},
+  {"Q": "How often should I replace thermal paste?", "A": "Every few years, or when temperatures climb under the same load."},
+  {"Q": "Can I mix RAM sticks of different speeds?", "A": "They run at the speed of the slowest stick; matched kits are safer."},
+  {"Q": "What does dual-channel memory mean?", "A": "Two sticks in the right slots double the memory bandwidth."},
+  {"Q": "How do I connect two monitors to my laptop?", "A": "Use the HDMI port and a USB-C dock, or a DisplayPort daisy chain."},
+  {"Q": "Why is my Wi-Fi slow in the bedroom?", "A": "Walls weaken the signal; move the router or add a mesh point."}
+]

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<parent>
+		<groupId>cab.ml</groupId>
+		<artifactId>juno-cookbook</artifactId>
+		<version>0.1.3</version>
+	</parent>
+
+	<groupId>cab.ml.cookbook</groupId>
+	<artifactId>private-rag</artifactId>
+	<name>Juno Cookbook: private-rag</name>
+	<description>
+		Retrieval-augmented answers over a folder of Markdown or text, in one JVM: an embedding model finds
+		candidate passages, a reranker orders them, a chat model answers from the best five and cites them by
+		id through structured output. Three JunoPlayers, no external service.
+	</description>
+
+	<dependencies>
+		<!-- JunoPlayer (embedding model, reranker, chat model), the model store -->
+		<dependency>
+			<groupId>cab.ml</groupId>
+			<artifactId>juno-player</artifactId>
+		</dependency>
+		<!-- juno-player's published pom lists only what its shaded jar leaves out; the engine comes in here -->
+		<dependency>
+			<groupId>cab.ml</groupId>
+			<artifactId>coordinator</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>cab.ml</groupId>
+			<artifactId>sampler</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>cab.ml</groupId>
+			<artifactId>tokenizer</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>com.fasterxml.jackson.core</groupId>
+			<artifactId>jackson-databind</artifactId>
+			<version>${jackson.version}</version>
+		</dependency>
+
+		<dependency>
+			<groupId>org.junit.jupiter</groupId>
+			<artifactId>junit-jupiter</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.assertj</groupId>
+			<artifactId>assertj-core</artifactId>
+			<scope>test</scope>
+		</dependency>
+	</dependencies>
+</project>
