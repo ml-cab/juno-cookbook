@@ -5,13 +5,15 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import cab.ml.juno.player.LoraProfile;
+import cab.ml.juno.retrieval.Embedder;
 
 /**
  * Picks the adapter for a prompt: embeds it with the embedding model the adapters were profiled with (the
  * profile's prefix first, as the profiles' examples had it) and takes the adapter whose centroid has the highest
  * cosine; below {@code floor} the prompt goes to the base model.
  *
- * <p>All profiles must come from one embedding model, the one {@link Embedder} runs: vectors of different
+ * <p>All profiles must come from one embedding model, the one the {@link Embedder} runs; the prompt is embedded
+ * raw ({@link Embedder#embedRaw}), with the profiles' own prefix, so prompts and profiles compare alike: vectors of different
  * models do not compare, so a mix is refused when the router is built, not discovered per request.
  */
 public final class ProfileRouter {
@@ -21,13 +23,6 @@ public final class ProfileRouter {
 
 	/** Prompts are routed on their first words; a routing decision does not need the whole of a long prompt. */
 	static final int MAX_WORDS = 200;
-
-	/** An embedding model: its id (as the profiles record it) and the unit vector of a text. */
-	public interface Embedder {
-		String modelId();
-
-		float[] embed(String text);
-	}
 
 	/**
 	 * @param adapter the chosen adapter's name, or {@link #BASE}
@@ -82,7 +77,7 @@ public final class ProfileRouter {
 	}
 
 	public Route route(String prompt) {
-		float[] v = embedder.embed(prefix + firstWords(prompt));
+		float[] v = embedder.embedRaw(prefix + firstWords(prompt));
 		Map<String, Double> scores = new LinkedHashMap<>();
 		String best = null;
 		double bestCos = Double.NEGATIVE_INFINITY;

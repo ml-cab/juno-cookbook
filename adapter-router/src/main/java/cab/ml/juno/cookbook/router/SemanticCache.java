@@ -4,6 +4,8 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Optional;
 
+import cab.ml.juno.retrieval.Vectors;
+
 /**
  * Answers to earlier prompts, found by meaning: a prompt whose vector has cosine &gt;= {@code threshold} to a
  * cached prompt of the same route gets the cached answer without a model call. Off when the threshold is 0.
@@ -43,7 +45,7 @@ public final class SemanticCache {
 		for (Entry e : entries) {
 			if (!e.route.equals(route))
 				continue;
-			double c = dot(e.vector, vector);
+			double c = Vectors.dot(e.vector, vector);
 			if (c >= bestCos) {
 				best = e;
 				bestCos = c;
@@ -62,12 +64,5 @@ public final class SemanticCache {
 
 	public synchronized int size() {
 		return entries.size();
-	}
-
-	private static double dot(float[] a, float[] b) {
-		double s = 0;
-		for (int i = 0; i < a.length; i++)
-			s += a[i] * b[i];
-		return s;
 	}
 }

@@ -5,6 +5,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import cab.ml.juno.retrieval.Vectors;
+
 /**
  * Routes a ticket to the queue whose labelled examples it is nearest to: each queue is the normalized mean
  * (centroid) of its examples' unit vectors, and a ticket goes to the centroid with the highest cosine. No
@@ -53,7 +55,7 @@ public final class CentroidRouter {
 				for (int i = 0; i < dims; i++)
 					sum[i] += v[i];
 			}
-			centroids.put(e.getKey(), unit(sum));
+			centroids.put(e.getKey(), Vectors.unit(sum));
 		}
 		return new CentroidRouter(modelId, centroids);
 	}
@@ -63,9 +65,7 @@ public final class CentroidRouter {
 	 * @throws IllegalArgumentException when it is not the model the router was trained with, or the dimensions differ
 	 */
 	public Route route(String vectorModelId, float[] vector) {
-		if (!modelId.equals(vectorModelId))
-			throw new IllegalArgumentException("this router compares vectors of " + modelId + "; a vector of "
-					+ vectorModelId + " is in another space");
+		Vectors.requireSameModel(modelId, vectorModelId);
 		String best = null;
 		double bestCos = Double.NEGATIVE_INFINITY;
 		double second = Double.NEGATIVE_INFINITY;
@@ -73,7 +73,7 @@ public final class CentroidRouter {
 			float[] c = e.getValue();
 			if (c.length != vector.length)
 				throw new IllegalArgumentException("vector of " + vector.length + " dimensions, centroids of " + c.length);
-			double cos = dot(c, vector);
+			double cos = Vectors.dot(c, vector);
 			if (cos > bestCos) {
 				second = bestCos;
 				bestCos = cos;
@@ -90,22 +90,5 @@ public final class CentroidRouter {
 
 	public List<String> queues() {
 		return new ArrayList<>(centroids.keySet());
-	}
-
-	static double dot(float[] a, float[] b) {
-		double s = 0;
-		for (int i = 0; i < a.length; i++)
-			s += (double) a[i] * b[i];
-		return s;
-	}
-
-	private static float[] unit(float[] v) {
-		double n = Math.sqrt(dot(v, v));
-		float[] out = new float[v.length];
-		if (n == 0)
-			return out;
-		for (int i = 0; i < v.length; i++)
-			out[i] = (float) (v[i] / n);
-		return out;
 	}
 }

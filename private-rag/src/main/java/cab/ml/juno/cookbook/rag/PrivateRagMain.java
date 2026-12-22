@@ -24,8 +24,8 @@ public final class PrivateRagMain {
 			PrivateRag.Answer a = rag.answer(args[2]);
 			System.out.println("Answer:    " + a.text());
 			System.out.println("Citations: " + a.citations());
-			for (PrivateRag.Hit h : a.passages())
-				System.out.printf("  %7.3f  %s%n", h.score(), h.chunk().id());
+			for (cab.ml.juno.retrieval.Hit h : a.passages())
+				System.out.printf("  %7.3f  %s%n", h.score(), h.passage().id());
 			Runtime rt = Runtime.getRuntime();
 			System.gc();
 			System.out.printf("Java heap in use: %d MiB%n", (rt.totalMemory() - rt.freeMemory()) >> 20);

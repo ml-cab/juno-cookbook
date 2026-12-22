@@ -26,6 +26,11 @@
 			<groupId>cab.ml</groupId>
 			<artifactId>juno-player</artifactId>
 		</dependency>
+		<!-- Retriever, indexes, fusion and vector helpers -->
+		<dependency>
+			<groupId>cab.ml</groupId>
+			<artifactId>retrieval</artifactId>
+		</dependency>
 		<!-- juno-player's published pom lists only what its shaded jar leaves out; the engine comes in here -->
 		<dependency>
 			<groupId>cab.ml</groupId>
