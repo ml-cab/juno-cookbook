@@ -5,12 +5,15 @@ import java.nio.file.Path;
 
 import cab.ml.juno.player.JunoPlayer;
 import cab.ml.juno.player.LoraProfiler;
+import cab.ml.juno.retrieval.Embedder;
 
 /**
  * The embedding model of the router, in this JVM: a {@link JunoPlayer} on an embedding model's GGUF. The id is
- * the one Juno serves it under (the model store's id), the same id the adapter profiles record.
+ * the one Juno serves it under (the model store's id), the same id the adapter profiles record. Routing compares a
+ * prompt with profiles symmetrically, so every method embeds the text as given; the router adds the profiles'
+ * prefix itself.
  */
-public final class JunoEmbedder implements ProfileRouter.Embedder, AutoCloseable {
+public final class JunoEmbedder implements Embedder, AutoCloseable {
 
 	private final JunoPlayer player;
 
@@ -38,7 +41,17 @@ public final class JunoEmbedder implements ProfileRouter.Embedder, AutoCloseable
 	}
 
 	@Override
-	public float[] embed(String text) {
+	public float[] embedQuery(String text) {
+		return player.embed(text);
+	}
+
+	@Override
+	public float[] embedDocument(String text) {
+		return player.embed(text);
+	}
+
+	@Override
+	public float[] embedRaw(String text) {
 		return player.embed(text);
 	}
 

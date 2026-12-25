@@ -44,14 +44,17 @@ TinyLlama 1.1B Q4_K_M). The scores printed are the fused ranks (reciprocal rank 
 ## How it answers
 
 Passages: one per `##` section of a Markdown file (`file#section-slug`), one per paragraph otherwise (`file#n`).
-The question is embedded and the 20 nearest passages retrieved; the reranker scores each with the question; the
+The question is embedded and the 20 nearest passages retrieved, joined by keyword search when the question
+holds an identifier such as an error code (Juno's `retrieval` module, automatic mode); the reranker scores each with the question; the
 two orders are fused and the best 5 kept. The chat model then answers in two short greedy calls: the citations
 as JSON under a grammar (one to three of the 5 ids, nothing else is possible), then one sentence from the cited
 passages.
 
 ## Tests
 
-`mvn clean verify -pl private-rag` (about a minute and a half on a CPU): chunking, the index's model check, rank
-fusion and the citation grammar; on the store models, retrieval on 14 questions worded without the handbook's own
-phrases (answering section in the top 5 for all, first for at least 12) and three answers (citations only among
+`mvn clean verify -pl private-rag` (about a minute and a half on a CPU): rank fusion and the citation grammar
+(chunking, the indexes and the model check are tested in Juno's `retrieval` module); on the store models, retrieval
+on 14 questions worded without the handbook's own phrases (answering section in the top 5 for all, first for at
+least 12), over the handbook plus an IT page on three questions that hinge on a code (top 5 for all, first for
+at least 2) and three answers (citations only among
 the passages given, the expected figure in the answer).

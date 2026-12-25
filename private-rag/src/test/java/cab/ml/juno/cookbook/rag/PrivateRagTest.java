@@ -11,6 +11,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import cab.ml.juno.retrieval.Hit;
+
 /**
  * Private RAG on the fixture handbook (a fictional company, so the chat model cannot know the answers): questions
  * worded without the handbook's own phrases reach the right section, and answers cite only passages they were
@@ -36,6 +38,12 @@ class PrivateRagTest {
 			{ "How much money do I have for training courses?", "learning.md#budget" },
 			{ "Who helps me find my way when I start?", "learning.md#mentoring" } };
 
+	/** questions that hinge on a code: the keyword path of the automatic mode joins for these */
+	static final String[][] CODES = {
+			{ "The VPN client says VPN-809, what is wrong?", "it.md#vpn-errors" },
+			{ "The printer shows PRN_E42, what do I do?", "it.md#printer-codes" },
+			{ "Why does the door show ACC-403 when I hold my badge to it?", "it.md#badge-access" } };
+
 	static PrivateRag rag;
 
 	@BeforeAll
@@ -57,8 +65,7 @@ class PrivateRagTest {
 		int first = 0;
 		List<String> misses = new ArrayList<>();
 		for (String[] q : QUESTIONS) {
-			List<PrivateRag.Hit> top = rag.rank(q[0], PrivateRag.KEEP);
-			List<String> ids = top.stream().map(h -> h.chunk().id()).toList();
+			List<String> ids = rag.rank(q[0]).stream().map(h -> h.passage().id()).toList();
 			System.out.println("RANK " + q[1] + " <- " + ids + "  " + q[0]);
 			if (!ids.contains(q[1]))
 				misses.add(q[0]);
@@ -68,6 +75,31 @@ class PrivateRagTest {
 		System.out.println("FIRST " + first + " of " + QUESTIONS.length);
 		assertThat(misses).isEmpty();
 		assertThat(first).isGreaterThanOrEqualTo(12);
+	}
+
+	@Test
+	@DisplayName("codes: over the handbook plus an IT page, a question holding a code finds its section in the top 5"
+			+ " always, first for >= 2 of 3")
+	void codes() throws Exception {
+		// its own corpus: the handbook bar above stays on the handbook alone
+		try (PrivateRag codes = PrivateRag.open(PrivateRag.DEFAULT_EMBEDDING, PrivateRag.DEFAULT_RERANKER,
+				TestModel.path())) {
+			codes.ingest(Path.of(PrivateRagTest.class.getResource("/handbook").toURI()));
+			codes.ingest(Path.of(PrivateRagTest.class.getResource("/handbook-codes").toURI()));
+			assertThat(codes.size()).isEqualTo(20);
+			int first = 0;
+			List<String> misses = new ArrayList<>();
+			for (String[] q : CODES) {
+				List<String> ids = codes.rank(q[0]).stream().map((Hit h) -> h.passage().id()).toList();
+				System.out.println("CODE " + q[1] + " <- " + ids + "  " + q[0]);
+				if (!ids.contains(q[1]))
+					misses.add(q[0]);
+				if (ids.get(0).equals(q[1]))
+					first++;
+			}
+			assertThat(misses).isEmpty();
+			assertThat(first).isGreaterThanOrEqualTo(2);
+		}
 	}
 
 	@Test
@@ -81,7 +113,7 @@ class PrivateRagTest {
 			PrivateRag.Answer a = rag.answer(f[0]);
 			System.out.println("ANSWER " + a.text() + "  " + a.citations() + "  " + f[0]);
 			assertThat(a.citations()).isNotEmpty();
-			assertThat(a.passages().stream().map(h -> h.chunk().id()).toList()).containsAll(a.citations());
+			assertThat(a.passages().stream().map(h -> h.passage().id()).toList()).containsAll(a.citations());
 			assertThat(a.text()).contains(f[1]);
 		}
 	}

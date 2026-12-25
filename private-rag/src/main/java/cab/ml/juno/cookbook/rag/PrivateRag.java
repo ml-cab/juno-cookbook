@@ -8,23 +8,31 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import cab.ml.juno.player.JunoPlayer;
-import cab.ml.juno.player.RerankModel;
 import cab.ml.juno.player.models.ModelStore;
 import cab.ml.juno.player.models.SupportedModel;
+import cab.ml.juno.retrieval.Chunker;
+import cab.ml.juno.retrieval.Hit;
+import cab.ml.juno.retrieval.Mode;
+import cab.ml.juno.retrieval.Passage;
+import cab.ml.juno.retrieval.PlayerEmbedder;
+import cab.ml.juno.retrieval.PlayerReranker;
+import cab.ml.juno.retrieval.Retriever;
+import cab.ml.juno.retrieval.RetrieverOptions;
 import cab.ml.juno.sampler.GbnfGrammar;
 import cab.ml.juno.sampler.SamplingParams;
 import cab.ml.juno.tokenizer.ChatMessage;
 
 /**
- * Answers questions over a folder of documents, privately, in one JVM: an embedding model retrieves the
- * {@link #RETRIEVE} nearest passages, a reranker reads each with the question, the two orders are fused
- * (reciprocal rank fusion, {@link #FUSION_K}) and the best {@link #KEEP} kept; a chat model answers from those
- * only: its citations as JSON under a grammar (one to three ids of the passages it was given), and its answer as
- * one sentence. Three {@link JunoPlayer}s; the vectors stay in memory with the id of the model that made them.
+ * Answers questions over a folder of documents, privately, in one JVM. Retrieval is Juno's {@link Retriever}: the
+ * {@link #RETRIEVE} best passages by the embedding model, joined by keyword search when the question holds an
+ * identifier (a code, a flag, a name: {@link Mode#AUTO}), then reordered with a reranker that reads each passage with
+ * the question, the orders fused by reciprocal rank ({@link #FUSION_K}) and the best {@link #KEEP} kept. A chat model
+ * answers from those only: its citations as JSON under a grammar (one to three ids of the passages it was given), and
+ * its answer as one sentence. Three {@link JunoPlayer}s; the vectors stay in memory with the id of the model that made
+ * them.
  *
  * <p>Why fusion: when no passage looks relevant to the reranker, its scores sit together near its floor and their
  * order says nothing, while the embedding model may still have found the passage; fusing the ranks keeps that.
@@ -37,15 +45,11 @@ public final class PrivateRag implements AutoCloseable {
 	public static final int KEEP = 5;
 	static final int ANSWER_TOKENS = 96;
 	static final int CITATION_TOKENS = 80; // the grammar ends the reply after at most three ids
-	/** Reciprocal rank fusion constant: score = sum over the two orders of 1 / (FUSION_K + rank). */
+	/** Reciprocal rank fusion constant: score = sum over the orders of 1 / (FUSION_K + rank). */
 	static final int FUSION_K = 60;
 
-	/** A passage and its score (cosine from retrieval, relevance logit from the reranker). */
-	public record Hit(Chunk chunk, double score) {
-	}
-
 	/**
-	 * @param passages the passages the chat model was given, best first
+	 * @param passages the passages the chat model was given, best first, each with its fused score
 	 */
 	public record Answer(String text, List<String> citations, List<Hit> passages) {
 	}
@@ -55,18 +59,16 @@ public final class PrivateRag implements AutoCloseable {
 	private final JunoPlayer embedder;
 	private final JunoPlayer reranker;
 	private final JunoPlayer chat;
-	private final String queryPrefix;
-	private final String documentPrefix;
-	private final VectorIndex index;
+	private final Retriever retriever;
 
-	private PrivateRag(JunoPlayer embedder, JunoPlayer reranker, JunoPlayer chat, String queryPrefix,
-			String documentPrefix) {
+	private PrivateRag(SupportedModel embedding, JunoPlayer embedder, JunoPlayer reranker, JunoPlayer chat) {
 		this.embedder = embedder;
 		this.reranker = reranker;
 		this.chat = chat;
-		this.queryPrefix = queryPrefix == null ? "" : queryPrefix;
-		this.documentPrefix = documentPrefix == null ? "" : documentPrefix;
-		this.index = new VectorIndex(embedder.modelId());
+		this.retriever = Retriever.builder(PlayerEmbedder.of(embedding, embedder))
+				.reranker(PlayerReranker.of(reranker))
+				.options(new RetrieverOptions(RETRIEVE, KEEP, FUSION_K, Mode.AUTO))
+				.build();
 	}
 
 	/**
@@ -85,10 +87,10 @@ public final class PrivateRag implements AutoCloseable {
 		JunoPlayer e = JunoPlayer.builder(store.ensure(emb, System.out)).build();
 		JunoPlayer r = JunoPlayer.builder(store.ensure(rr, System.out)).build();
 		JunoPlayer c = JunoPlayer.builder(chatModel).build();
-		return new PrivateRag(e, r, c, emb.queryPrefix(), emb.documentPrefix());
+		return new PrivateRag(emb, e, r, c);
 	}
 
-	/** Reads every {@code .md} and {@code .txt} file under {@code folder}, in name order, and embeds its passages. */
+	/** Reads every {@code .md} and {@code .txt} file under {@code folder}, in name order, and indexes its passages. */
 	public void ingest(Path folder) throws IOException {
 		List<Path> files;
 		try (Stream<Path> s = Files.walk(folder)) {
@@ -98,52 +100,17 @@ public final class PrivateRag implements AutoCloseable {
 			}).sorted().toList();
 		}
 		for (Path f : files)
-			for (Chunk c : Chunker.chunks(f.getFileName().toString(), Files.readString(f)))
-				index.add(c, embedder.embed(documentPrefix + c.text()));
+			for (Passage p : Chunker.chunks(f.getFileName().toString(), Files.readString(f)))
+				retriever.add(p);
 	}
 
 	public int size() {
-		return index.size();
+		return retriever.size();
 	}
 
-	/** The {@code k} passages nearest to the question by the embedding model. */
-	public List<Hit> retrieve(String question, int k) {
-		return index.search(embedder.modelId(), embedder.embed(queryPrefix + question), k);
-	}
-
-	/** The best {@code keep} of {@code hits}, each read together with the question by the reranker. */
-	public List<Hit> rerank(String question, List<Hit> hits, int keep) {
-		List<RerankModel.Ranked> ranked = reranker.rerank(question, hits.stream().map(h -> h.chunk().text()).toList());
-		List<Hit> out = new ArrayList<>();
-		for (RerankModel.Ranked r : ranked.subList(0, Math.min(keep, ranked.size())))
-			out.add(new Hit(hits.get(r.index()).chunk(), r.score()));
-		return out;
-	}
-
-	/**
-	 * The best {@code keep} passages for the question: retrieved, reranked, and the two orders fused; each hit's
-	 * score is its fused score.
-	 */
-	public List<Hit> rank(String question, int keep) {
-		List<Hit> retrieved = retrieve(question, RETRIEVE);
-		return fuse(retrieved, rerank(question, retrieved, retrieved.size()), keep);
-	}
-
-	static List<Hit> fuse(List<Hit> first, List<Hit> second, int keep) {
-		java.util.Map<String, Double> score = new java.util.HashMap<>();
-		java.util.Map<String, Chunk> chunk = new java.util.HashMap<>();
-		for (List<Hit> order : List.of(first, second))
-			for (int i = 0; i < order.size(); i++) {
-				score.merge(order.get(i).chunk().id(), 1.0 / (FUSION_K + i + 1), Double::sum);
-				chunk.put(order.get(i).chunk().id(), order.get(i).chunk());
-			}
-		List<Hit> out = new ArrayList<>();
-		score.forEach((id, s) -> out.add(new Hit(chunk.get(id), s)));
-		// ties: the first order decides
-		List<String> firstOrder = first.stream().map(h -> h.chunk().id()).toList();
-		out.sort(java.util.Comparator.comparingDouble(Hit::score).reversed()
-				.thenComparingInt(h -> firstOrder.indexOf(h.chunk().id())));
-		return List.copyOf(out.subList(0, Math.min(keep, out.size())));
+	/** The best {@link #KEEP} passages for the question, each with its fused score. */
+	public List<Hit> rank(String question) {
+		return retriever.search(question);
 	}
 
 	/**
@@ -152,10 +119,10 @@ public final class PrivateRag implements AutoCloseable {
 	 * answer text itself would make every token expensive to constrain.
 	 */
 	public Answer answer(String question) {
-		List<Hit> passages = rank(question, KEEP);
+		List<Hit> passages = rank(question);
 		StringBuilder context = new StringBuilder();
 		for (Hit h : passages)
-			context.append('[').append(h.chunk().id()).append("] ").append(h.chunk().text()).append("\n\n");
+			context.append('[').append(h.passage().id()).append("] ").append(h.passage().text()).append("\n\n");
 		String citeRaw = chat.chat(List.of(
 				ChatMessage.system("You pick the passages of a company handbook that answer a question. Reply in JSON "
 						+ "with \"citations\": the ids in brackets of the passages that answer it."),
@@ -175,8 +142,8 @@ public final class PrivateRag implements AutoCloseable {
 		// a small model is less likely to take its answer from a neighbouring passage
 		StringBuilder cited = new StringBuilder();
 		for (Hit h : passages)
-			if (citations.isEmpty() || citations.contains(h.chunk().id()))
-				cited.append(h.chunk().text()).append("\n\n");
+			if (citations.isEmpty() || citations.contains(h.passage().id()))
+				cited.append(h.passage().text()).append("\n\n");
 		String text = chat.chat(List.of(
 				ChatMessage.system("You answer questions about a company handbook using only the passages given, in "
 						+ "one short sentence with the exact figures from the passages."),
@@ -192,7 +159,7 @@ public final class PrivateRag implements AutoCloseable {
 	static String citationGrammar(List<Hit> passages) {
 		StringBuilder ids = new StringBuilder();
 		for (Hit h : passages)
-			ids.append(ids.length() == 0 ? "" : " | ").append("\"\\\"").append(h.chunk().id()).append("\\\"\"");
+			ids.append(ids.length() == 0 ? "" : " | ").append("\"\\\"").append(h.passage().id()).append("\\\"\"");
 		return "root ::= \"{\\\"citations\\\": [\" cite ( \", \" cite )? ( \", \" cite )? \"]}\"\n"
 				+ "cite ::= " + ids + "\n";
 	}
